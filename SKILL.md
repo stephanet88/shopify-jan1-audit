@@ -18,15 +18,18 @@ Diagnose a Shopify app repo and report what blocks it. This skill does not fix a
 
 Needs Node.js 20 or newer. No dependencies, no network calls by the CLI itself.
 
+Both commands are pinned to the v1.0.0 commit. Keep the full SHA, do not swap it for a branch.
+
 ```bash
-npx --yes --allow-git=root github:stephanet88/shopify-jan1-audit /path/to/shopify-app --json
+npx --yes --allow-git=root github:stephanet88/shopify-jan1-audit#e8123dfe993af1ca650f165ab8450b837e977976 /path/to/shopify-app --json
 ```
 
 npm 12 needs `--allow-git=root`. Older npm versions ignore it, some with a warning on stderr. If npx is blocked, clone and run directly:
 
 ```bash
-git clone --depth 1 https://github.com/stephanet88/shopify-jan1-audit.git /tmp/shopify-jan1-audit
-node /tmp/shopify-jan1-audit/cli.js /path/to/shopify-app --json
+git clone https://github.com/stephanet88/shopify-jan1-audit.git /tmp/shopify-jan1-audit \
+  && git -C /tmp/shopify-jan1-audit checkout --detach e8123dfe993af1ca650f165ab8450b837e977976 \
+  && node /tmp/shopify-jan1-audit/cli.js /path/to/shopify-app --json
 ```
 
 Exit codes: `0` no FAIL findings (warnings allowed), `1` at least one FAIL, `2` usage error or bad target. Exit 1 is a normal audit result, not a crash.
