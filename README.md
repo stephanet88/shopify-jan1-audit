@@ -92,7 +92,7 @@ PASS (4)
 Summary: 3 FAIL, 1 WARN, 4 PASS -> exit 1
 Deadlines: 2027-01-01 network_access + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s
 
-Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/
+Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/#kit
 ```
 
 The last line only appears in terminal output, and only when there is a FAIL or WARN. `--json` and `--md` never contain it.
@@ -157,7 +157,7 @@ The CLI and the audit skill are free and MIT licensed. If you want your agent to
 | Solo, 1 app | EUR 49 | [buy.stripe.com](https://buy.stripe.com/3cIeVddLIgIg8OOa5UcfK0h) |
 | Agency, up to 5 apps | EUR 99 | [buy.stripe.com](https://buy.stripe.com/14A4gzgXUeA85CC2DscfK0i) |
 
-Details and a free browser preflight: https://ackly.app/compliance/
+Details and a free browser preflight: https://ackly.app/compliance/#kit
 
 ## Tests
 
