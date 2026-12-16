@@ -57,4 +57,4 @@ Use `--md` instead of `--json` for a Markdown report you can hand to a client.
 
 ## Fixing the findings
 
-Remediation is outside this free skill. The paid Shopify Jan 1 Fix Kit adds a remediation `SKILL.md` and patch templates for TOML, Node and Ruby (EUR 49 solo, EUR 99 agency): https://ackly.app/compliance/
+Remediation is outside this free skill. The paid Shopify Jan 1 Fix Kit adds a remediation `SKILL.md` and patch templates for TOML, Node and Ruby (EUR 49 solo, EUR 99 agency): https://ackly.app/compliance/#kit

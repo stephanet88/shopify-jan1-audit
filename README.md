@@ -56,6 +56,7 @@ Scanned extensions: `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`
 
 | Date | Event |
 | --- | --- |
+| 8 Dec 2026 (in force) | Shopify rejects deploys without `[network_access] allowed_sources` for apps that run on the online store ([changelog](https://shopify.dev/changelog/posts/network-access-declarations-are-now-required-for-apps-that-run-on-the-online-store)) |
 | 1 Jan 2027 | `[network_access] allowed_sources` required; public apps delisted / out-of-org custom installs blocked; expiring offline tokens required for public apps |
 | 15 Jan 2027 | Merchant admin warnings for public apps still on non-expiring offline tokens |
 | 16 Jan 2027 | Webhook `api_version` 2026-01 leaves support |
@@ -67,7 +68,7 @@ Latest stable `api_version` used by this tool: `2026-10`. Update `LATEST_API_VER
 ## Example output
 
 ```text
-shopify-jan1-audit v1.0.0
+shopify-jan1-audit v1.0.1
 Target: /path/to/shopify-app
 Scanned: 1 code file(s), 1 TOML config(s), 0 Prisma schema(s)
 
@@ -90,7 +91,7 @@ PASS (4)
   [offline-sessions] No findings from this check
 
 Summary: 3 FAIL, 1 WARN, 4 PASS -> exit 1
-Deadlines: 2027-01-01 network_access + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s
+Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s
 
 Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/#kit
 ```
@@ -102,7 +103,7 @@ The last line only appears in terminal output, and only when there is a FAIL or 
 ```json
 {
   "tool": "shopify-jan1-audit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": {
     "fail": 3,
     "warn": 1,

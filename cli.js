@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const MAX_ORIGINS = 30;
 const LATEST_API_VERSION = '2026-10';
 const GDPR_TOPICS = ['customers/data_request', 'customers/redact', 'shop/redact'];
@@ -1475,8 +1475,8 @@ function renderTerminal(result, options = {}) {
   out.push('');
   const cleanNote = result.summary.fail === 0 ? ' (clean)' : '';
   out.push(`Summary: ${result.summary.fail} FAIL, ${result.summary.warn} WARN, ${result.summary.pass} PASS -> exit ${result.summary.exitCode}${cleanNote}`);
-  out.push('Deadlines: 2027-01-01 network_access + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s');
-  if (result.summary.fail || result.summary.warn) out.push('', 'Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/'); // fix-kit-footer
+  out.push('Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s');
+  if (result.summary.fail || result.summary.warn) out.push('', 'Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/#kit'); // fix-kit-footer
   return out.join('\n') + '\n';
 }
 
@@ -1531,6 +1531,7 @@ function renderMarkdown(result) {
   lines.push('');
   lines.push('| Date | Requirement |');
   lines.push('| --- | --- |');
+  lines.push('| 8 Dec 2026 (in force) | Shopify rejects deploys without `[network_access]` `allowed_sources` for apps that run on the online store |');
   lines.push('| 1 Jan 2027 | `[network_access]` `allowed_sources` declared and released; expiring offline tokens in use for public apps |');
   lines.push('| 15 Jan 2027 | Merchant admin warnings for public apps still on non-expiring offline tokens |');
   lines.push('| 16 Jan 2027 | Webhook `api_version` 2026-01 leaves support |');
