@@ -385,7 +385,7 @@ test('broken repo: every check flags, JSON shape, skips ignored dirs', (t) => {
 
   assert.equal(status, 1);
   assert.equal(json.tool, 'shopify-jan1-audit');
-  assert.equal(json.version, '1.0.1');
+  assert.equal(json.version, '1.0.2');
   assert.equal(json.summary.exitCode, 1);
   assert.equal(json.summary.filesScanned, 4);
   assert.equal(json.summary.hasExtensionsDir, true);
@@ -860,11 +860,11 @@ test('CLI flags, usage errors and package metadata', (t) => {
 
   const version = runCli(['--version']);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), '1.0.1');
+  assert.equal(version.stdout.trim(), '1.0.2');
 
   const directly = runCli(['--version'], { executable: true });
   assert.equal(directly.status, 0);
-  assert.equal(directly.stdout.trim(), '1.0.1');
+  assert.equal(directly.stdout.trim(), '1.0.2');
   assert.ok((fs.statSync(CLI).mode & 0o111) !== 0, 'cli.js should be executable');
 
   const noTarget = runCli([]);
@@ -953,7 +953,7 @@ test('theme extension .liquid inline scripts are scanned for http:// fetch', (t)
   assert.equal(hits[0].line, 3);
 });
 
-test('fix kit footer: last line of terminal output on FAIL or WARN, never in --json, --md or clean runs', (t) => {
+test('footer: last line of terminal output on FAIL or WARN, never in --json, --md or clean runs', (t) => {
   const fail = makeRepo(t, { 'shopify.app.toml': minimalToml().replace('2026-10', '2025-10') });
   const warn = makeRepo(t, { 'shopify.app.toml': minimalToml().replace('2026-10', '2026-01') });
   const clean = makeRepo(t, { 'shopify.app.toml': minimalToml() });
@@ -961,7 +961,7 @@ test('fix kit footer: last line of terminal output on FAIL or WARN, never in --j
   for (const [dir, status] of [[fail, 1], [warn, 0]]) {
     const text = runCli([dir]);
     assert.equal(text.status, status);
-    assert.match(text.stdout.trimEnd().split('\n').at(-1), /https:\/\/ackly\.app\/compliance\/#kit$/);
+    assert.match(text.stdout.trimEnd().split('\n').at(-1), /https:\/\/ackly\.app\/compliance\/$/);
     assert.match(text.stdout, /2026-12-08 network_access enforced on deploys \| 2027-01-01/);
     assert.equal(text.stdout.match(/ackly\.app/g).length, 1);
 

@@ -68,7 +68,7 @@ Latest stable `api_version` used by this tool: `2026-10`. Update `LATEST_API_VER
 ## Example output
 
 ```text
-shopify-jan1-audit v1.0.1
+shopify-jan1-audit v1.0.2
 Target: /path/to/shopify-app
 Scanned: 1 code file(s), 1 TOML config(s), 0 Prisma schema(s)
 
@@ -93,7 +93,7 @@ PASS (4)
 Summary: 3 FAIL, 1 WARN, 4 PASS -> exit 1
 Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s
 
-Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/#kit
+Free browser check, and help with the fixes if you want it: https://ackly.app/compliance/
 ```
 
 The last line only appears in terminal output, and only when there is a FAIL or WARN. `--json` and `--md` never contain it.
@@ -103,7 +103,7 @@ The last line only appears in terminal output, and only when there is a FAIL or 
 ```json
 {
   "tool": "shopify-jan1-audit",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "summary": {
     "fail": 3,
     "warn": 1,
@@ -151,14 +151,9 @@ and audit the Shopify app in this repo. Report the findings, do not edit files.
 
 ## Fixing what it finds
 
-The CLI and the audit skill are free and MIT licensed. If you want your agent to do the fixes too, the paid Shopify Jan 1 Fix Kit has a remediation `SKILL.md` plus patch templates for `shopify.app.toml`, Node (Remix, React Router, Express) and Ruby, including expiring offline token migration and the refresh race.
+The CLI and the audit skill are free and MIT licensed. There is also a free check in the browser at https://ackly.app/compliance/
 
-| Tier | Price (one-time) | Checkout |
-| --- | ---: | --- |
-| Solo, 1 app | EUR 49 | [buy.stripe.com](https://buy.stripe.com/3cIeVddLIgIg8OOa5UcfK0h) |
-| Agency, up to 5 apps | EUR 99 | [buy.stripe.com](https://buy.stripe.com/14A4gzgXUeA85CC2DscfK0i) |
-
-Details and a free browser preflight: https://ackly.app/compliance/#kit
+If you want the fixes done for you, it is EUR 149 per app. Questions first: hello@ackly.app
 
 ## Tests
 

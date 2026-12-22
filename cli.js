@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const MAX_ORIGINS = 30;
 const LATEST_API_VERSION = '2026-10';
 const GDPR_TOPICS = ['customers/data_request', 'customers/redact', 'shop/redact'];
@@ -1476,7 +1476,7 @@ function renderTerminal(result, options = {}) {
   const cleanNote = result.summary.fail === 0 ? ' (clean)' : '';
   out.push(`Summary: ${result.summary.fail} FAIL, ${result.summary.warn} WARN, ${result.summary.pass} PASS -> exit ${result.summary.exitCode}${cleanNote}`);
   out.push('Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s');
-  if (result.summary.fail || result.summary.warn) out.push('', 'Fix Kit for these findings (agent SKILL.md + patch templates, EUR 49 solo / EUR 99 agency): https://ackly.app/compliance/#kit'); // fix-kit-footer
+  if (result.summary.fail || result.summary.warn) out.push('', 'Free browser check, and help with the fixes if you want it: https://ackly.app/compliance/');
   return out.join('\n') + '\n';
 }
 
