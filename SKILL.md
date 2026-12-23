@@ -1,6 +1,6 @@
 ---
 name: shopify-jan1-audit
-description: Read-only audit of a Shopify app repo against the 2027 Shopify deadlines (network_access and the 30-origin cap, webhook API version, GDPR topics, expiring offline tokens, Gadget shutdown) using the free shopify-jan1-audit CLI. Use when asked whether a Shopify app is ready for 1 Jan 2027 or will be delisted.
+description: Read-only audit of a Shopify app repo against the 2027 Shopify deadlines (network_access and the 30-origin cap, webhook API version, GDPR topics, expiring offline tokens) using the free shopify-jan1-audit CLI. Use when asked whether a Shopify app is ready for 1 Jan 2027 or will be delisted.
 ---
 
 # Shopify Jan 1 audit (free, read-only)
@@ -18,17 +18,17 @@ Diagnose a Shopify app repo and report what blocks it. This skill does not fix a
 
 Needs Node.js 20 or newer. No dependencies, no network calls by the CLI itself.
 
-Both commands are pinned to the v1.0.2 commit. Keep the full SHA, do not swap it for a branch.
+Both commands are pinned to the v1.0.3 commit. Keep the full SHA, do not swap it for a branch.
 
 ```bash
-npx --yes --allow-git=root github:stephanet88/shopify-jan1-audit#b353f0dc1e5a0f7044e5e1f95d655cab9fbfa66c /path/to/shopify-app --json
+npx --yes --allow-git=root github:stephanet88/shopify-jan1-audit#35694f38f03b756c709043a0467be43656319439 /path/to/shopify-app --json
 ```
 
 npm 12 needs `--allow-git=root`. Older npm versions ignore it, some with a warning on stderr. If npx is blocked, clone and run directly:
 
 ```bash
 git clone https://github.com/stephanet88/shopify-jan1-audit.git /tmp/shopify-jan1-audit \
-  && git -C /tmp/shopify-jan1-audit checkout --detach b353f0dc1e5a0f7044e5e1f95d655cab9fbfa66c \
+  && git -C /tmp/shopify-jan1-audit checkout --detach 35694f38f03b756c709043a0467be43656319439 \
   && node /tmp/shopify-jan1-audit/cli.js /path/to/shopify-app --json
 ```
 
@@ -46,7 +46,6 @@ Use `--md` instead of `--json` for a Markdown report you can hand to a client.
 | `toml-network-access` | `allowed_sources`: present, valid origins, 30 at most |
 | `refresh-race` | Uncoordinated `unauthenticated.admin()` calls (Shopify/shopify-app-js#3583) |
 | `offline-sessions` | Missing refresh token fields in sessions and Prisma |
-| `gadget-exposure` | Gadget.dev imports and URLs (platform shuts down 31 Mar 2027) |
 | `storefront-http` | Hardcoded `http://` calls in `extensions/**` |
 
 ## Report
