@@ -1,7 +1,7 @@
 {
   "name": "shopify-jan1-audit",
-  "version": "1.0.2",
-  "description": "Zero-dependency static analyzer for Shopify Jan 1, Jan 15 and Apr 1 2027 app compliance blockers and Gadget.dev shutdown exposure.",
+  "version": "1.0.3",
+  "description": "Zero-dependency static analyzer for Shopify Jan 1, Jan 15 and Apr 1 2027 app compliance blockers.",
   "license": "MIT",
   "bin": {
     "shopify-jan1-audit": "./cli.js"
@@ -26,7 +26,6 @@
     "gdpr",
     "static-analysis",
     "audit",
-    "gadget",
     "cli"
   ],
   "repository": {

@@ -1,6 +1,6 @@
 # shopify-jan1-audit
 
-Zero-dependency Node.js static analyzer for Shopify app repos facing the 2027 compliance deadlines and the Gadget.dev shutdown. It reads `shopify.app*.toml`, JS/TS code, Prisma schemas and `extensions/**`, then prints a terminal summary, a Markdown client report or JSON.
+Zero-dependency Node.js static analyzer for Shopify app repos facing the 2027 compliance deadlines. It reads `shopify.app*.toml`, JS/TS code, Prisma schemas and `extensions/**`, then prints a terminal summary, a Markdown client report or JSON.
 
 Everything runs locally. The CLI makes no network calls and never edits the repo it scans. Requires Node.js 20 or newer.
 
@@ -47,7 +47,6 @@ Exit codes:
 | `toml-network-access` | Missing `[network_access] allowed_sources`: FAIL when `extensions/` exists or storefront scopes, optional scopes or `[app_proxy]` are present, otherwise WARN. More than 30 origins: FAIL. Bare `*`, `http://`, `ws://`, paths, localhost, IPs, Shopify domains and non-leading wildcards: FAIL. `https://`, `wss://` and leading `*.` wildcards: valid. Duplicate origins: WARN | FAIL / WARN |
 | `refresh-race` | `unauthenticated.admin(` calls without advisory-lock, single-flight or mutex coordination within 40 lines before / 15 lines after. Cites `Shopify/shopify-app-js#3583` | FAIL |
 | `offline-sessions` | `isOnline: false` and offline session storage writes (`storeSession`, `prisma.session.*`, etc.) missing `refreshToken`/`refreshTokenExpires` in scope. Prisma `model Session` missing either column. Only runs the Prisma check when a `.prisma` schema exists (single `prisma/schema.prisma` or multi-file `prisma/schema/*.prisma`) | FAIL / WARN |
-| `gadget-exposure` | `@gadget-client/`, `gadget-server`, `@gadgetinc/` imports or `package.json` dependencies, `gadget.dev` and `*.gadget.app` URLs including `api.gadget.app`, also in `shopify.app*.toml` (application_url, redirects, webhook uri). Gadget shuts down 31 Mar 2027 | FAIL |
 | `storefront-http` | Hardcoded `http://` network calls (`fetch`, `axios`, XHR, `sendBeacon`, WebSocket, constants passed to fetch) in JS/TS files under `extensions/**`. Comments, XML namespace URLs and non-extension code are ignored | FAIL |
 
 Scanned extensions: `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`, plus `.liquid` under `extensions/`. Skipped directories: `node_modules`, `.git`, `dist`, `build`, `.next`, `.turbo`, `coverage`.
@@ -60,7 +59,6 @@ Scanned extensions: `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`
 | 1 Jan 2027 | `[network_access] allowed_sources` required; public apps delisted / out-of-org custom installs blocked; expiring offline tokens required for public apps |
 | 15 Jan 2027 | Merchant admin warnings for public apps still on non-expiring offline tokens |
 | 16 Jan 2027 | Webhook `api_version` 2026-01 leaves support |
-| 31 Mar 2027 | Gadget.dev platform shutdown |
 | 1 Apr 2027 | Admin API returns 403 for non-expiring offline tokens on public apps |
 
 Latest stable `api_version` used by this tool: `2026-10`. Update `LATEST_API_VERSION` in `cli.js` when Shopify releases a new quarterly version.
@@ -68,7 +66,7 @@ Latest stable `api_version` used by this tool: `2026-10`. Update `LATEST_API_VER
 ## Example output
 
 ```text
-shopify-jan1-audit v1.0.2
+shopify-jan1-audit v1.0.3
 Target: /path/to/shopify-app
 Scanned: 1 code file(s), 1 TOML config(s), 0 Prisma schema(s)
 
@@ -84,14 +82,13 @@ WARN (1)
   [toml-config] Legacy install flow is enabled (use_legacy_install_flow = true) @ shopify.app.toml:6
       Still supported with no Jan 1 deadline of its own, but Shopify ignores [access_scopes] scopes while it is on and managed installation is the path for token exchange. Move to managed installation, then set use_legacy_install_flow = false and test a fresh install.
       Fix: use_legacy_install_flow = false
-PASS (4)
+PASS (3)
   [toml-config] All 3 mandatory compliance webhook topics are subscribed @ shopify.app.toml:11
   [refresh-race] No unauthenticated.admin() calls found
-  [gadget-exposure] No Gadget.dev references found
   [offline-sessions] No findings from this check
 
-Summary: 3 FAIL, 1 WARN, 4 PASS -> exit 1
-Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s
+Summary: 3 FAIL, 1 WARN, 3 PASS -> exit 1
+Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-04-01 non-expiring token 403s
 
 Free browser check, and help with the fixes if you want it: https://ackly.app/compliance/
 ```
@@ -103,11 +100,11 @@ The last line only appears in terminal output, and only when there is a FAIL or 
 ```json
 {
   "tool": "shopify-jan1-audit",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "summary": {
     "fail": 3,
     "warn": 1,
-    "pass": 4,
+    "pass": 3,
     "exitCode": 1,
     "filesScanned": 1,
     "tomlFiles": ["shopify.app.toml"],
@@ -163,7 +160,7 @@ npm test
 
 The suite builds temporary fixture repos and runs the CLI end to end:
 
-- Broken repo: Gadget imports/URLs, 33 origins with `http://` and `*`, missing GDPR topics, Prisma `Session` without refresh columns, offline session write without refresh token, uncoordinated `unauthenticated.admin(`, `http://` fetch in a theme extension, plus ignored `node_modules` / `dist` files.
+- Broken repo: 33 origins with `http://` and `*`, missing GDPR topics, Prisma `Session` without refresh columns, offline session write without refresh token, uncoordinated `unauthenticated.admin(`, `http://` fetch in a theme extension, plus ignored `node_modules` / `dist` files.
 - Clean repo: compliant TOML, `https://`, `wss://` and `*.` origins, GDPR topics, Prisma refresh columns, coordinated refresh, `https://` extension fetch. Asserts exit 0 and zero warnings.
 - Edge cases: custom app without `extensions/` (missing `allowed_sources` is WARN, exit 0), `extensions/` escalation to FAIL, 30 vs 31 origins, TOML parse errors, Prisma one-column and missing-model cases, coordination window and comments, extension HTTP detection variants, CLI flags and exit code 2 errors.
 

@@ -173,14 +173,6 @@ function brokenRepoFiles() {
     '',
   ].join('\n');
 
-  const gadget = [
-    'import { Client } from "@gadget-client/my-app";',
-    'export const GADGET_API = "https://api.gadget.app/v1/orders";',
-    'export const DOCS = "https://gadget.dev/docs";',
-    'const legacy = require("gadget-server");',
-    '',
-  ].join('\n');
-
   const offline = [
     'export async function saveOffline(prisma, shop, token) {',
     '  await prisma.session.upsert({',
@@ -203,7 +195,6 @@ function brokenRepoFiles() {
       private: true,
       dependencies: {
         'shopify-app': '1.0.0',
-        '@gadget-client/my-app': '^1.2.0',
       },
     },
     null,
@@ -215,12 +206,11 @@ function brokenRepoFiles() {
     'prisma/schema.prisma': prisma,
     'extensions/theme-app-extension/blocks/widget.js': widget,
     'app/shopify.server.js': race,
-    'app/gadget-client.js': gadget,
     'app/offline-session.js': offline,
     'package.json': pkg,
     'node_modules/ignored/index.js':
-      'import "@gadget-client/ignored";\nfetch("http://ignored.example.com");\nunauthenticated.admin("x");\nconst s = { isOnline: false };\nprisma.session.upsert({ isOnline: false, accessToken });\n',
-    'dist/ignored.js': 'import "gadget-server";\nfetch("http://dist.example.com");\nunauthenticated.admin("x");\n',
+      'fetch("http://ignored.example.com");\nunauthenticated.admin("x");\nconst s = { isOnline: false };\nprisma.session.upsert({ isOnline: false, accessToken });\n',
+    'dist/ignored.js': 'fetch("http://dist.example.com");\nunauthenticated.admin("x");\n',
     'extensions/theme-app-extension/dist/ignored.js': 'fetch("http://ignored.ext.example.com");\n',
   };
 }
@@ -342,7 +332,7 @@ function cleanRepoFiles() {
     'extensions/theme-app-extension/blocks/widget.js': widget,
     'package.json': pkg,
     'node_modules/whatever/index.js':
-      'unauthenticated.admin("x");\nfetch("http://bad.example.com");\nimport "@gadget-client/x";\n',
+      'unauthenticated.admin("x");\nfetch("http://bad.example.com");\n',
   };
 }
 
@@ -385,13 +375,13 @@ test('broken repo: every check flags, JSON shape, skips ignored dirs', (t) => {
 
   assert.equal(status, 1);
   assert.equal(json.tool, 'shopify-jan1-audit');
-  assert.equal(json.version, '1.0.2');
+  assert.equal(json.version, '1.0.3');
   assert.equal(json.summary.exitCode, 1);
-  assert.equal(json.summary.filesScanned, 4);
+  assert.equal(json.summary.filesScanned, 3);
   assert.equal(json.summary.hasExtensionsDir, true);
   assert.deepEqual(json.summary.tomlFiles, ['shopify.app.toml']);
   assert.deepEqual(json.summary.prismaSchemas, ['prisma/schema.prisma']);
-  assert.equal(json.summary.checks.length, 6);
+  assert.equal(json.summary.checks.length, 5);
   for (const check of json.summary.checks) {
     assert.ok(check.fail > 0, `expected FAIL findings for check ${check.id}`);
   }
@@ -461,24 +451,6 @@ test('broken repo: every check flags, JSON shape, skips ignored dirs', (t) => {
   assert.equal(offlineWrite[0].file, 'app/offline-session.js');
   assert.equal(offlineWrite[0].line, findLine(files['app/offline-session.js'], 'prisma.session.upsert({'));
 
-  const gadgetPkgs = byCode(json, 'CODE_GADGET_PACKAGE');
-  assert.ok(gadgetPkgs.length >= 3);
-  assert.ok(gadgetPkgs.every((f) => f.severity === 'FAIL' && f.deadline === '2027-03-31'));
-  assert.ok(gadgetPkgs.some((f) => f.file === 'app/gadget-client.js' && f.line === 1 && /@gadget-client\/my-app/.test(f.title)));
-  assert.ok(gadgetPkgs.some((f) => f.file === 'app/gadget-client.js' && f.line === 4 && /gadget-server/.test(f.title)));
-  assert.ok(gadgetPkgs.some((f) => f.file === 'package.json' && /@gadget-client\/my-app/.test(f.title)));
-
-  const gadgetApp = byCode(json, 'CODE_GADGET_APP_URL');
-  assert.equal(gadgetApp.length, 1);
-  assert.equal(gadgetApp[0].file, 'app/gadget-client.js');
-  assert.equal(gadgetApp[0].line, 2);
-  assert.match(gadgetApp[0].detail, /31 Mar 2027/);
-
-  const gadgetDomain = byCode(json, 'CODE_GADGET_DOMAIN');
-  assert.equal(gadgetDomain.length, 1);
-  assert.equal(gadgetDomain[0].file, 'app/gadget-client.js');
-  assert.equal(gadgetDomain[0].line, 3);
-
   const extHttp = byCode(json, 'EXT_INSECURE_HTTP_FETCH');
   assert.equal(extHttp.length, 1);
   assert.equal(extHttp[0].severity, 'FAIL');
@@ -507,7 +479,6 @@ test('broken repo: --md report has exact file:line refs and --md exit code 1', (
   assert.ok(md.includes(`app/shopify.server.js:${findLine(files['app/shopify.server.js'], 'unauthenticated.admin(shop)')}`));
   assert.ok(md.includes(`extensions/theme-app-extension/blocks/widget.js:${findLine(files['extensions/theme-app-extension/blocks/widget.js'], 'fetch("http://api.example.com/widget")')}`));
   assert.ok(md.includes('Shopify/shopify-app-js#3583'));
-  assert.ok(md.includes('31 Mar 2027'));
   assert.ok(md.includes('8 Dec 2026 (in force)'));
   assert.ok(!md.includes('\x1b['));
   assert.ok(!md.includes('node_modules'));
@@ -544,7 +515,6 @@ test('clean compliant repo: exit 0, zero FAIL and zero WARN, all checks pass', (
   assert.equal(byCode(json, 'TOML_GDPR_WEBHOOKS_OK').length, 1);
   assert.equal(byCode(json, 'PRISMA_SESSION_REFRESH_COLUMNS_OK').length, 1);
   assert.equal(byCode(json, 'CODE_REFRESH_COORDINATED').length, 1);
-  assert.equal(byCode(json, 'CODEBASE_NO_GADGET_EXPOSURE').length, 1);
   assert.equal(byCode(json, 'EXT_NO_INSECURE_HTTP_FETCH').length, 1);
   assert.ok(byCode(json, 'CODE_OFFLINE_SESSION_WRITE_HAS_REFRESH').length >= 1 || byCode(json, 'CODE_OFFLINE_SESSION_LITERAL_HAS_REFRESH').length >= 1);
 
@@ -781,28 +751,15 @@ test('extension http check: direct fetch, axios, constants, multiline, comments,
   assert.ok(!hits.some((f) => f.file.includes('ok.js') || f.file.includes('comment.js') || f.file.includes('svg.jsx') || f.file.includes('non-extension.js')));
 });
 
-test('commented Gadget references do not trigger findings', (t) => {
-  const dir = makeRepo(t, {
-    'shopify.app.toml': minimalToml(),
-    'app/commented.js':
-      '// import { Client } from "@gadget-client/fake";\n/* const url = "https://api.gadget.app/x"; */\nexport const ok = true;\n',
-  });
-  const { status, json } = runJson(dir);
-  assert.equal(status, 0);
-  assert.equal(byCode(json, 'CODEBASE_NO_GADGET_EXPOSURE').length, 1);
-  assert.equal(byCode(json, 'CODE_GADGET_PACKAGE').length, 0);
-  assert.equal(byCode(json, 'CODE_GADGET_APP_URL').length, 0);
-});
-
 test('scans ts/tsx/mjs/cjs files and skips .git and build directories', (t) => {
   const dir = makeRepo(t, {
     'shopify.app.toml': minimalToml(),
     'app/a.ts': 'export const f = async (s) => unauthenticated.admin(s);\n',
-    'app/b.tsx': 'import { Client } from "@gadget-client/ui";\nexport const C = () => <div />;\n',
-    'app/c.mjs': 'export const u = "https://api.gadget.app/v1";\n',
+    'app/b.tsx': 'export const C = () => <div />;\n',
+    'app/c.mjs': 'export const u = "https://api.example.com/v1";\n',
     'extensions/ui/d.mjs': 'export const load = () => fetch("http://mjs.example.com");\n',
     'extensions/ui/e.cjs': 'module.exports = () => fetch("https://ok.example.com");\n',
-    '.git/ignored.js': 'import "@gadget-client/git";\n',
+    '.git/ignored.js': 'unauthenticated.admin("x");\n',
     'build/ignored.js': 'unauthenticated.admin("x");\nconst s = { isOnline: false };\n',
   });
   const { status, json } = runJson(dir);
@@ -810,9 +767,6 @@ test('scans ts/tsx/mjs/cjs files and skips .git and build directories', (t) => {
   assert.equal(json.summary.filesScanned, 5);
   assert.equal(byCode(json, 'CODE_UNAUTHENTICATED_ADMIN_RACE').length, 1);
   assert.equal(byCode(json, 'CODE_UNAUTHENTICATED_ADMIN_RACE')[0].file, 'app/a.ts');
-  assert.equal(byCode(json, 'CODE_GADGET_PACKAGE').length, 1);
-  assert.equal(byCode(json, 'CODE_GADGET_PACKAGE')[0].file, 'app/b.tsx');
-  assert.equal(byCode(json, 'CODE_GADGET_APP_URL').length, 1);
   assert.equal(byCode(json, 'EXT_INSECURE_HTTP_FETCH').length, 1);
   assert.equal(byCode(json, 'EXT_INSECURE_HTTP_FETCH')[0].file, 'extensions/ui/d.mjs');
   assert.ok(json.findings.every((f) => !f.file || (!f.file.startsWith('.git/') && !f.file.startsWith('build/'))));
@@ -860,11 +814,11 @@ test('CLI flags, usage errors and package metadata', (t) => {
 
   const version = runCli(['--version']);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), '1.0.2');
+  assert.equal(version.stdout.trim(), '1.0.3');
 
   const directly = runCli(['--version'], { executable: true });
   assert.equal(directly.status, 0);
-  assert.equal(directly.stdout.trim(), '1.0.2');
+  assert.equal(directly.stdout.trim(), '1.0.3');
   assert.ok((fs.statSync(CLI).mode & 0o111) !== 0, 'cli.js should be executable');
 
   const noTarget = runCli([]);
@@ -914,21 +868,6 @@ test('Pub/Sub and EventBridge webhook URIs are valid, ftp:// still fails', (t) =
   assert.equal(r.status, 0);
   const bad = runJson(makeRepo(t, { 'shopify.app.toml': minimalToml(['', '[[webhooks.subscriptions]]', 'topics = ["orders/create"]', 'uri = "ftp://x.example.com"']) }));
   assert.equal(byCode(bad.json, 'TOML_WEBHOOK_SUBSCRIPTION_URI').length, 1);
-});
-
-test('Gadget-hosted URLs in shopify.app.toml are flagged; gadget.app identifiers are not', (t) => {
-  const toml = minimalToml().replace('https://app.example.com', 'https://my-app.gadget.app');
-  const r = runJson(makeRepo(t, { 'shopify.app.toml': toml }));
-  const hits = byCode(r.json, 'TOML_GADGET_APP_URL');
-  assert.equal(hits.length, 1);
-  assert.equal(hits[0].line, 2);
-  assert.equal(r.status, 1);
-  const commented = runJson(makeRepo(t, { 'shopify.app.toml': minimalToml(['# old: https://my-app.gadget.app']) }));
-  assert.equal(byCode(commented.json, 'TOML_GADGET_APP_URL').length, 0);
-  const ident = runJson(makeRepo(t, { 'shopify.app.toml': minimalToml(), 'app/x.js': 'export const v = this.gadget.app.name;\n' }));
-  assert.equal(byCode(ident.json, 'CODE_GADGET_APP_URL').length, 0);
-  const real = runJson(makeRepo(t, { 'shopify.app.toml': minimalToml(), 'app/x.js': 'fetch("https://my-app.gadget.app/api");\n' }));
-  assert.equal(byCode(real.json, 'CODE_GADGET_APP_URL').length, 1);
 });
 
 test('Prisma multi-file schema: Session in prisma/schema/*.prisma is checked once', (t) => {

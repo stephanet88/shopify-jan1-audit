@@ -4,12 +4,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const MAX_ORIGINS = 30;
 const LATEST_API_VERSION = '2026-10';
 const GDPR_TOPICS = ['customers/data_request', 'customers/redact', 'shop/redact'];
 const CODE_EXTS = new Set(['.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.mts', '.cts']);
-const GADGET_HOST_RE = /(?:\/\/|['"`@])((?:[a-z0-9-]+\.)*gadget\.app)\b/i;
 // Shopify webhook URIs: HTTPS, relative path, Google Pub/Sub or Amazon EventBridge ARN.
 const WEBHOOK_URI_RE = /^(?:https:\/\/|\/|pubsub:\/\/[^:\s]+:\S+$|arn:aws:events:)/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.turbo', 'coverage']);
@@ -27,7 +26,6 @@ const CHECKS = [
   { id: 'toml-network-access', name: 'TOML [network_access] allowed_sources' },
   { id: 'refresh-race', name: 'Offline token refresh race (#3583)' },
   { id: 'offline-sessions', name: 'Offline sessions and Prisma refresh token columns' },
-  { id: 'gadget-exposure', name: 'Gadget.dev shutdown exposure' },
   { id: 'storefront-http', name: 'Storefront extension insecure HTTP calls' },
 ];
 
@@ -38,8 +36,7 @@ Runs static checks for Shopify 2027 app compliance blockers:
   2. TOML network_access allowed_sources (HTTPS/WSS, 30-origin cap)
   3. unauthenticated.admin refresh race (Shopify/shopify-app-js#3583)
   4. Offline sessions and Prisma Session refresh columns
-  5. Gadget.dev shutdown exposure (31 Mar 2027)
-  6. Insecure http:// fetch calls in extensions/**
+  5. Insecure http:// fetch calls in extensions/**
 
 Options:
   --md        Print a copy-paste Markdown client audit report
@@ -588,22 +585,6 @@ function analyzeTomlFile(relPath, absPath, ctx, add) {
     );
   }
 
-  // Gadget-hosted app URLs (application_url, redirect_urls, webhook uri) die with Gadget on 31 Mar 2027.
-  src.replace(/\r\n?/g, '\n').split('\n').forEach((text, idx) => {
-    if (/^\s*#/.test(text)) return;
-    const m = GADGET_HOST_RE.exec(text.replace(/\s#.*$/, ''));
-    if (!m) return;
-    ctx.track.gadgetFindings++;
-    add(
-      'FAIL',
-      'gadget-exposure',
-      'TOML_GADGET_APP_URL',
-      `Gadget hosted URL in app config: ${m[1]}`,
-      `${relPath} points Shopify at ${m[1]}. Gadget.dev shuts down on 31 Mar 2027; app URLs, OAuth redirects and webhooks on gadget.app stop working. Move the backend and update this config, then deploy and release before the shutdown.`,
-      { file: relPath, line: idx + 1, deadline: '2027-03-31' }
-    );
-  });
-
   analyzeTomlNetwork(relPath, d, lines, ctx, add);
 }
 
@@ -1021,58 +1002,6 @@ function analyzeCodeFile(file, add, track) {
     }
   }
 
-  // ---- c) Gadget.dev shutdown exposure ----
-  const gadgetPkgRe = /['"](@gadget-client\/[^'"]+|gadget-server(?:\/[^'"]*)?|@gadgetinc\/[^'"]+)['"]/g;
-  for (let li = 0; li < linesNoComments.length; li++) {
-    const text = linesNoComments[li];
-    const lineNo = li + 1;
-
-    gadgetPkgRe.lastIndex = 0;
-    const seenPkgs = new Set();
-    let gm;
-    while ((gm = gadgetPkgRe.exec(text)) !== null) {
-      const pkg = gm[1];
-      if (seenPkgs.has(pkg)) continue;
-      seenPkgs.add(pkg);
-      const isImport = /\b(?:from|require|import)\b/.test(text);
-      track.gadgetFindings++;
-      add(
-        'FAIL',
-        'gadget-exposure',
-        'CODE_GADGET_PACKAGE',
-        `Gadget package ${isImport ? 'import' : 'reference'}: ${pkg}`,
-        `Code depends on Gadget (${pkg}). Gadget.dev shuts down on 31 Mar 2027; apps still importing Gadget SDKs or calling Gadget-hosted backends stop working unless migrated off Gadget before the shutdown. Inventory models, actions and routes, export data through the Gadget API, and move the backend to a stack you operate.`,
-        { file: file.rel, line: lineNo, deadline: '2027-03-31' }
-      );
-    }
-
-    if (/\bgadget\.dev\b/i.test(text)) {
-      track.gadgetFindings++;
-      add(
-        'FAIL',
-        'gadget-exposure',
-        'CODE_GADGET_DOMAIN',
-        'Gadget.dev domain reference',
-        'Code references gadget.dev. Gadget.dev shuts down on 31 Mar 2027. Remove runtime dependencies on Gadget hosted services and documentation links used in production flows, and complete the migration before the shutdown.',
-        { file: file.rel, line: lineNo, deadline: '2027-03-31' }
-      );
-    }
-
-    const appHostMatch = GADGET_HOST_RE.exec(text);
-    if (appHostMatch) {
-      const host = appHostMatch[1];
-      track.gadgetFindings++;
-      add(
-        'FAIL',
-        'gadget-exposure',
-        'CODE_GADGET_APP_URL',
-        `Gadget hosted URL reference: ${host}`,
-        `Code references ${host}. Gadget.dev shuts down on 31 Mar 2027; Gadget-hosted API backends (including api.gadget.app) stop serving requests after the shutdown. Move the backend off Gadget and update every client and webhook endpoint before 31 Mar 2027.`,
-        { file: file.rel, line: lineNo, deadline: '2027-03-31' }
-      );
-    }
-  }
-
   // ---- d) hardcoded http:// external fetch calls in extensions/** ----
   if (file.rel.startsWith('extensions/')) {
     analyzeExtensionHttp(file, noComments, skeleton, linesNoComments, lineStarts, add, track);
@@ -1205,42 +1134,6 @@ function analyzePrismaFile(file, add) {
   return true;
 }
 
-function analyzePackageJson(file, add, track) {
-  let raw;
-  try {
-    raw = fs.readFileSync(file.abs, 'utf8').replace(/^\uFEFF/, '');
-  } catch (err) {
-    return;
-  }
-  let pkg;
-  try {
-    pkg = JSON.parse(raw);
-  } catch (err) {
-    return;
-  }
-  if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) return;
-  const rawLines = raw.split(/\r?\n/);
-  const sections = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
-  for (const section of sections) {
-    const deps = pkg[section];
-    if (!deps || typeof deps !== 'object' || Array.isArray(deps)) continue;
-    for (const name of Object.keys(deps)) {
-      if (!/^@gadget-client\//.test(name) && name !== 'gadget-server' && !/^gadget-server\//.test(name) && !/^@gadgetinc\//.test(name)) continue;
-      const idx = rawLines.findIndex((l) => l.includes(`"${name}"`));
-      const line = idx >= 0 ? idx + 1 : 1;
-      track.gadgetFindings++;
-      add(
-        'FAIL',
-        'gadget-exposure',
-        'CODE_GADGET_PACKAGE',
-        `Gadget dependency in ${section}: ${name}`,
-        `${name} is declared in ${section} of ${file.rel}. Gadget.dev shuts down on 31 Mar 2027; migrate the backend off Gadget and remove the dependency before the shutdown.`,
-        { file: file.rel, line, deadline: '2027-03-31' }
-      );
-    }
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Repository walk and orchestration
 // ---------------------------------------------------------------------------
@@ -1309,7 +1202,6 @@ function analyzeProject(targetDir) {
     unauthenticatedCalls: 0,
     unauthenticatedUncoordinated: 0,
     offlineWriteFailures: 0,
-    gadgetFindings: 0,
     extensionFilesScanned: 0,
     extensionHttpFindings: 0,
   };
@@ -1328,7 +1220,6 @@ function analyzeProject(targetDir) {
   for (const f of tomlFiles) analyzeTomlFile(f.rel, f.abs, ctx, add);
 
   for (const f of codeFiles) analyzeCodeFile(f, add, track);
-  for (const f of packageFiles) analyzePackageJson(f, add, track);
   let sessionModels = 0;
   for (const f of prismaFiles) if (analyzePrismaFile(f, add)) sessionModels++;
   if (prismaFiles.length && !sessionModels) {
@@ -1362,17 +1253,6 @@ function analyzeProject(targetDir) {
         {}
       );
     }
-  }
-
-  if (track.gadgetFindings === 0) {
-    add(
-      'PASS',
-      'gadget-exposure',
-      'CODEBASE_NO_GADGET_EXPOSURE',
-      'No Gadget.dev references found',
-      'No gadget.dev, gadget.app, @gadget-client/, gadget-server, or @gadgetinc/ references found in scanned code or package.json dependencies.',
-      {}
-    );
   }
 
   if (track.extensionHttpFindings === 0) {
@@ -1475,7 +1355,7 @@ function renderTerminal(result, options = {}) {
   out.push('');
   const cleanNote = result.summary.fail === 0 ? ' (clean)' : '';
   out.push(`Summary: ${result.summary.fail} FAIL, ${result.summary.warn} WARN, ${result.summary.pass} PASS -> exit ${result.summary.exitCode}${cleanNote}`);
-  out.push('Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-03-31 Gadget shutdown | 2027-04-01 non-expiring token 403s');
+  out.push('Deadlines: 2026-12-08 network_access enforced on deploys | 2027-01-01 network_access delisting + expiring offline tokens | 2027-01-15 merchant admin warnings | 2027-01-16 api_version 2026-01 | 2027-04-01 non-expiring token 403s');
   if (result.summary.fail || result.summary.warn) out.push('', 'Free browser check, and help with the fixes if you want it: https://ackly.app/compliance/');
   return out.join('\n') + '\n';
 }
@@ -1535,7 +1415,6 @@ function renderMarkdown(result) {
   lines.push('| 1 Jan 2027 | `[network_access]` `allowed_sources` declared and released; expiring offline tokens in use for public apps |');
   lines.push('| 15 Jan 2027 | Merchant admin warnings for public apps still on non-expiring offline tokens |');
   lines.push('| 16 Jan 2027 | Webhook `api_version` 2026-01 leaves support |');
-  lines.push('| 31 Mar 2027 | Gadget.dev platform shutdown |');
   lines.push('| 1 Apr 2027 | Admin API returns 403 for non-expiring offline tokens on public apps |');
   lines.push('');
 
